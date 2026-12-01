@@ -1,0 +1,124 @@
+plugins {
+    id("java")
+}
+
+group = "com.aoc"
+version = "1.0-SNAPSHOT"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:6.0.0"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.assertj:assertj-core:3.27.3")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = true
+    }
+}
+
+tasks.register("newDay") {
+    group = "aoc"
+    description = "Scaffolds a new day: ./gradlew newDay -Pday=2"
+
+    doLast {
+        val day = (project.findProperty("day") as String?)?.toIntOrNull()
+            ?.takeIf { it in 1..25 }
+            ?: throw GradleException("Usage: ./gradlew newDay -Pday=<1-25>")
+        val name = "Day%02d".format(day)
+        val pkg = name.lowercase()
+        val main = file("src/main/java/com/aoc/$pkg/$name.java")
+        val test = file("src/test/java/com/aoc/$pkg/${name}Test.java")
+        val resources = file("src/test/resources/$pkg")
+
+        if (main.exists() || test.exists()) throw GradleException("$name already exists")
+
+        main.parentFile.mkdirs()
+        test.parentFile.mkdirs()
+        resources.mkdirs()
+        File(resources, "sample").createNewFile()
+        File(resources, "input").createNewFile()
+
+        main.writeText(
+            """
+            |package com.aoc.$pkg;
+            |
+            |import com.aoc.Day;
+            |import java.util.List;
+            |
+            |public class $name implements Day<Long> {
+            |
+            |  @Override
+            |  public Long solvePart1(final List<String> input) {
+            |    return 0L;
+            |  }
+            |
+            |  @Override
+            |  public Long solvePart2(final List<String> input) {
+            |    return 0L;
+            |  }
+            |}
+            |""".trimMargin()
+        )
+
+        test.writeText(
+            """
+            |package com.aoc.$pkg;
+            |
+            |import static org.assertj.core.api.Assertions.assertThat;
+            |
+            |import com.aoc.Input;
+            |import java.util.List;
+            |import org.junit.jupiter.params.ParameterizedTest;
+            |import org.junit.jupiter.params.provider.CsvSource;
+            |
+            |public class ${name}Test {
+            |
+            |  private final $name day = new $name();
+            |
+            |  @ParameterizedTest
+            |  @CsvSource({"sample,0", "input,0"})
+            |  void testSolvePart1(final String fileName, final long expected) {
+            |    // Given
+            |    final List<String> input = Input.lines(getClass(), fileName);
+            |
+            |    // When
+            |    final long actual = day.solvePart1(input);
+            |
+            |    // Then
+            |    assertThat(actual).isEqualTo(expected);
+            |  }
+            |
+            |  @ParameterizedTest
+            |  @CsvSource({"sample,0", "input,0"})
+            |  void testSolvePart2(final String fileName, final long expected) {
+            |    // Given
+            |    final List<String> input = Input.lines(getClass(), fileName);
+            |
+            |    // When
+            |    final long actual = day.solvePart2(input);
+            |
+            |    // Then
+            |    assertThat(actual).isEqualTo(expected);
+            |  }
+            |}
+            |""".trimMargin()
+        )
+
+        println("Created $name: ${main.relativeTo(projectDir)}, ${test.relativeTo(projectDir)}, ${resources.relativeTo(projectDir)}/{sample,input}")
+    }
+}
