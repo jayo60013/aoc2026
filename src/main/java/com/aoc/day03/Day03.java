@@ -15,12 +15,12 @@ public class Day03 implements Day<Integer> {
 
     for (final Point tl : trees.trees()) {
       for (final Point tr : trees.trees()) {
-        // If same point, skip
-        if (tl == tr) continue;
-        // If point is not on the same row and to the right, skip
-        if (tl.y() != tr.y() || tl.x() > tr.x()) continue;
+        if (tr.y() != tl.y() || tr.x() <= tl.x()) {
+          continue;
+        }
 
         final int w = tr.x() - tl.x();
+
         final Point bl = new Point(tl.x(), tl.y() + w);
         final Point br = new Point(tr.x(), tr.y() + w);
 
@@ -51,9 +51,8 @@ public class Day03 implements Day<Integer> {
 
         if (trees.trees().containsAll(List.of(tree3a, tree4a))) {
           final List<Point> square = Stream.of(tree1, tree2, tree3a, tree4a).sorted().toList();
-          if (!seenSquares.contains(square)) {
+          if (seenSquares.add(square)) {
             numberOfSquares++;
-            seenSquares.add(square);
           }
         }
 
@@ -62,9 +61,8 @@ public class Day03 implements Day<Integer> {
 
         if (trees.trees().containsAll(List.of(tree3b, tree4b))) {
           final List<Point> square = Stream.of(tree1, tree2, tree3b, tree4b).sorted().toList();
-          if (!seenSquares.contains(square)) {
+          if (seenSquares.add(square)) {
             numberOfSquares++;
-            seenSquares.add(square);
           }
         }
       }
